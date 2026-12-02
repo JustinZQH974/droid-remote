@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DroidRemote 多机同屏与群控工作台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">DR</div>
+      <div>
+        <h1>DroidRemote 多机同屏与群控工作台</h1>
+        <p class="subtitle">多手机实时矩阵墙 · 单机独立协助 · 跨分辨率比例同步群控</p>
+      </div>
+    </div>
+
+    <!-- 顶部群控核心控制条 -->
+    <div class="topbar-controls">
+      <button type="button" class="sync-toggle-btn" id="syncToggleBtn" title="开启后，在一台受控手机上的触控、按键、打开软件将同步到所有勾选群控的手机">
+        <span class="sync-indicator"></span>
+        <span id="syncToggleLabel">⚡ 群控同步：已关闭</span>
+      </button>
+
+      <div class="layout-seg" id="gridColsGroup" title="矩阵每行显示列数">
+        <button type="button" class="seg-btn active" data-cols="auto">自适应</button>
+        <button type="button" class="seg-btn" data-cols="2">2列</button>
+        <button type="button" class="seg-btn" data-cols="3">3列</button>
+        <button type="button" class="seg-btn" data-cols="4">4列</button>
+      </div>
+
+      <div class="conn-pill" id="connBadge">
+        <span class="dot"></span>
+        <span id="connStatusText">已连接 0 台</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左侧：多设备接入与群控编组 -->
+    <aside class="panel left-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2>添加连接手机</h2>
+        </div>
+        <form id="connectForm" autocomplete="off">
+          <label class="field">
+            <span>被控手机 6 位设备码</span>
+            <input type="text" id="deviceIdInput" placeholder="例如：668899" maxlength="16" required />
+          </label>
+          <label class="field">
+            <span>连接验证密码 (PIN)</span>
+            <input type="password" id="pinInput" placeholder="输入手机 PIN（批量连接也用此密码）" maxlength="16" required />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="connectBtn">+ 加入同屏工作台</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>在线手机发现 <span class="badge-count" id="onlineCountBadge">0</span></h2>
+          <div class="header-actions">
+            <button type="button" class="mini-btn" id="connectAllBtn" title="使用上方输入的 PIN 密码一键连接所有未连接的在线手机">全部连接</button>
+            <button type="button" class="icon-btn" id="refreshHostsBtn" title="刷新在线列表">↻</button>
+          </div>
+        </div>
+        <div id="onlineHostsList" class="hosts-list">
+          <div class="empty-hint">正在检测在线手机...</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>已连接与群控编组</h2>
+          <div class="header-actions">
+            <button type="button" class="mini-btn" id="selectAllSyncBtn">全选群控</button>
+            <button type="button" class="mini-btn danger-text" id="disconnectAllBtn">全断开</button>
+          </div>
+        </div>
+        <div id="connectedDevicesList" class="connected-list">
+          <div class="empty-hint">尚未连接任何手机</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>全局画质档位</h2>
+        </div>
+        <div class="quality-group" id="qualityGroup">
+          <button type="button" class="q-chip" data-preset="SMOOTH">流畅省流</button>
+          <button type="button" class="q-chip active" data-preset="BALANCED">均衡标准</button>
+          <button type="button" class="q-chip" data-preset="HD">高清高帧</button>
+        </div>
+        <div class="tips-box">
+          <ul>
+            <li><strong>独立控制</strong>：群控关闭时，直接操作任一手机画面仅控制该手机。</li>
+            <li><strong>同步群控</strong>：开启顶部「⚡ 群控同步」后，操作任意已勾选手机，其余已勾选手机将按屏幕比例同步点击、长按、滑动、滚轮翻页。</li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 中间：多机矩阵监控墙 / 单机聚焦舞台 -->
+    <section class="stage-area">
+      <!-- 聚焦模式顶部返回条 -->
+      <div class="focus-banner hidden" id="focusBanner">
+        <div class="focus-info">
+          <span class="focus-tag">单机放大视图</span>
+          <strong id="focusDeviceTitle">—</strong>
+        </div>
+        <div class="focus-tabs" id="focusQuickTabs"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="exitFocusBtn">⊞ 返回多机矩阵墙</button>
+      </div>
+
+      <!-- 多机画布网格容器 -->
+      <div class="matrix-stage auto-cols" id="matrixStage">
+        <div class="matrix-empty" id="matrixEmptyState">
+          <div class="placeholder-icon">📱📱</div>
+          <h3>多机同屏工作台待命</h3>
+          <p>在左侧点击在线手机填入设备码（或填入统一 PIN 后点「全部连接」），即可在此并排实时查看并操控多台 Android 手机。</p>
+        </div>
+      </div>
+
+      <!-- 底部全局动作控制栏（根据群控开关自动作用于“当前焦点手机”或“全部勾选群控手机”） -->
+      <div class="dock-bar">
+        <div class="dock-target-indicator" id="dockTargetHint">目标：未选择手机</div>
+        <div class="dock-divider"></div>
+        <button type="button" class="dock-btn" data-action="BACK" title="返回 (快捷键 Esc)">
+          <span class="dock-ico">◀</span>
+          <span>返回</span>
+        </button>
+        <button type="button" class="dock-btn" data-action="HOME" title="回到桌面 (快捷键 Home)">
+          <span class="dock-ico">●</span>
+          <span>桌面</span>
+        </button>
+        <button type="button" class="dock-btn" data-action="RECENTS" title="最近任务">
+          <span class="dock-ico">■</span>
+          <span>多任务</span>
+        </button>
+        <button type="button" class="dock-btn" data-action="NOTIFICATIONS" title="下拉通知栏">
+          <span class="dock-ico">▼</span>
+          <span>通知栏</span>
+        </button>
+        <button type="button" class="dock-btn" data-action="LOCK_SCREEN" title="远程锁屏">
+          <span class="dock-ico">🔒</span>
+          <span>锁屏</span>
+        </button>
+        <div class="dock-divider"></div>
+        <button type="button" class="dock-btn" id="screenshotAllBtn" title="保存当前焦点或已勾选手机截图">
+          <span class="dock-ico">📷</span>
+          <span>截图保存</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 右侧：远程应用中心（单机启动 / 多机同步批量打开软件） -->
+    <aside class="panel right-panel">
+      <section class="card full-height-card">
+        <div class="card-header">
+          <h2>远端软件启动器 <span class="badge-count" id="appCountBadge">0</span></h2>
+          <button type="button" class="icon-btn" id="refreshAppsBtn" title="重新同步手机应用列表">↻</button>
+        </div>
+        <div class="app-target-banner" id="appTargetBanner">
+          当前操作对象：未连接设备
+        </div>
+        <div class="search-box">
+          <input type="text" id="appSearchInput" placeholder="搜索应用名称或包名（如：微信、设置）" />
+        </div>
+        <div id="appsContainer" class="apps-grid">
+          <div class="empty-hint">连接手机后自动加载应用列表。<br/>开启「群控同步」时点击图标，将在所有勾选手机上同时打开该软件！</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

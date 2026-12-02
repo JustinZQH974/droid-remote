@@ -1,0 +1,16 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+
+# Node.js relay-server
+node_modules/
+npm-debug.log*
+
+# Compiled APKs are archived in Gitea & GitHub Releases (v1.0.0+)
+*.apk
+*.aab

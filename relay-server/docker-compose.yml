@@ -1,0 +1,9 @@
+services:
+  droid-remote-relay:
+    build: .
+    container_name: droid-remote-relay
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      - PORT=8787

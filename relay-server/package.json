@@ -1,0 +1,13 @@
+{
+  "name": "droid-remote-relay",
+  "version": "1.0.0",
+  "description": "Cross-network WebSocket signaling and frame relay server for DroidRemote Android-to-Android control",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-relay.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

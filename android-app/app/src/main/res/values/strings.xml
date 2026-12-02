@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DroidRemote 远控</string>
+    <string name="accessibility_service_label">DroidRemote 远程控制助手</string>
+    <string name="accessibility_service_description">用于在远程连接期间执行触控点击、滑动手势以及返回/桌面等全局按键操作。本服务不会收集任何隐私文本或密码。</string>
+</resources>
